@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Chairs{% endblock %}
+{% block page_title %}Chair Management{% endblock %}
+{% block page_sub %}Manage all chairs / cells{% endblock %}
+
+{% block content %}
+
+{% if current_user.role in ('admin','manager') %}
+<div class="card mb-2">
+    <div class="card-header"><h3><i class="fa-solid fa-plus"></i> Add Chair</h3></div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('chairs.add_chair') }}" class="form-row">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group" style="margin:0;">
+                <label class="form-label">Chair Number</label>
+                <input type="number" name="chair_no" class="form-control" required min="1">
+            </div>
+            <div class="form-group" style="margin:0;">
+                <label class="form-label">Label (optional)</label>
+                <input type="text" name="label" class="form-control" placeholder="Chair 1">
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+                <button class="btn btn-primary"><i class="fa-solid fa-plus"></i> Add</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<div class="chair-grid">
+    {% for c in chairs %}
+    <div class="chair-card {{ c.status }}">
+        <div class="chair-header">
+            <div>
+                <div class="chair-number">#{{ c.chair_no }}</div>
+                <div class="chair-label">{{ c.label }}</div>
+            </div>
+            <span class="status-badge {{ c.status }}"><span class="dot"></span>{{ c.status }}</span>
+        </div>
+
+        {% if c.status in ('free','cleaning') %}
+        <div class="chair-info">
+            <div class="text-muted" style="font-size:12px;">
+                {% if c.status=='free' %}Ready for next customer{% else %}Waiting to be cleaned{% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="chair-actions">
+            {% if c.status == 'free' %}
+            <a href="{{ url_for('visits.new_visit') }}" class="btn btn-success btn-sm">
+                <i class="fa-solid fa-plus"></i> Assign
+            </a>
+            <form method="POST" action="{{ url_for('chairs.update_status', cid=c.id) }}" style="flex:1;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="status" value="cleaning">
+                <button class="btn btn-outline btn-sm w-100"><i class="fa-solid fa-broom"></i> Clean</button>
+            </form>
+            {% elif c.status == 'cleaning' %}
+            <form method="POST" action="{{ url_for('chairs.update_status', cid=c.id) }}" style="flex:1;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="status" value="free">
+                <button class="btn btn-success btn-sm w-100"><i class="fa-solid fa-check"></i> Mark Free</button>
+            </form>
+            {% endif %}
+            {% if current_user.role in ('admin','manager') and c.status != 'occupied' %}
+            <form method="POST" action="{{ url_for('chairs.toggle_chair', cid=c.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-outline btn-sm" title="{{ 'Disable' if c.active else 'Enable' }}">
+                    <i class="fa-solid fa-{% if c.active %}eye-slash{% else %}eye{% endif %}"></i>
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+    {% else %}
+    <div class="empty-state" style="grid-column:1/-1;">
+        <i class="fa-solid fa-chair"></i>
+        <p>No chairs yet. Add one above.</p>
+    </div>
+    {% endfor %}
+</div>
+
+{% endblock %}

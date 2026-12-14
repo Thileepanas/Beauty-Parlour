@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% block title %}Users{% endblock %}
+{% block page_title %}Users & Roles{% endblock %}
+{% block page_sub %}Manage system access{% endblock %}
+
+{% block content %}
+
+<div class="card mb-2">
+    <div class="card-header"><h3><i class="fa-solid fa-plus"></i> Create User</h3></div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('users.add_user') }}" class="form-row">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group" style="margin:0;">
+                <label class="form-label">Username</label>
+                <input type="text" name="username" class="form-control" required>
+            </div>
+            <div class="form-group" style="margin:0;">
+                <label class="form-label">Password</label>
+                <input type="password" name="password" class="form-control" required>
+            </div>
+            <div class="form-group" style="margin:0;">
+                <label class="form-label">Email (for OTP)</label>
+                <input type="email" name="email" class="form-control">
+            </div>
+            <div class="form-group" style="margin:0;">
+                <label class="form-label">Role</label>
+                <select name="role" class="form-select" required>
+                    {% for r in roles %}<option value="{{ r }}">{{ r|title }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="margin:0;">
+                <label class="form-label">Link Employee</label>
+                <select name="employee_id" class="form-select">
+                    <option value="">— None —</option>
+                    {% for e in employees %}<option value="{{ e.id }}">{{ e.emp_code }} · {{ e.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="margin:0;display:flex;align-items:flex-end;gap:12px;">
+                <label style="display:flex;align-items:center;gap:6px;font-size:12px;">
+                    <input type="checkbox" name="otp_enabled"><span>OTP</span>
+                </label>
+                <button class="btn btn-primary"><i class="fa-solid fa-plus"></i> Create</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="table-wrap">
+    <table class="data-table">
+        <thead>
+            <tr><th>Username</th><th>Role</th><th>Email</th><th>Employee</th><th>OTP</th><th>Status</th><th class="text-right">Actions</th></tr>
+        </thead>
+        <tbody>
+            {% for u in users %}
+            <tr>
+                <td><strong>{{ u.username }}</strong></td>
+                <td><span class="badge-role {{ u.role }}">{{ u.role }}</span></td>
+                <td>{{ u.email or '—' }}</td>
+                <td>{{ u.employee.name if u.employee else '—' }}</td>
+                <td>{% if u.otp_enabled %}<i class="fa-solid fa-check-circle" style="color:var(--success);"></i>{% else %}—{% endif %}</td>
+                <td>
+                    <span class="status-badge {{ 'present' if u.active else 'absent' }}">
+                        <span class="dot"></span>{{ 'Active' if u.active else 'Disabled' }}
+                    </span>
+                </td>
+                <td class="text-right">
+                    <form method="POST" action="{{ url_for('users.toggle_user', uid=u.id) }}" style="display:inline;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="btn btn-outline btn-sm" title="Toggle access">
+                            <i class="fa-solid fa-power-off"></i>
+                        </button>
+                    </form>
+                    <button class="btn btn-outline btn-sm" onclick="resetPwd({{ u.id }})" title="Reset password">
+                        <i class="fa-solid fa-key"></i>
+                    </button>
+                    <form method="POST" action="{{ url_for('users.reset_password', uid=u.id) }}" id="resetForm{{ u.id }}" style="display:none;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="new_password" id="newPwd{{ u.id }}">
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+function resetPwd(uid) {
+    const pwd = prompt('New password for user:');
+    if (!pwd) return;
+    document.getElementById('newPwd' + uid).value = pwd;
+    document.getElementById('resetForm' + uid).submit();
+}
+</script>
+{% endblock %}

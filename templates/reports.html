@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% block title %}Reports{% endblock %}
+{% block page_title %}Reports & Analytics{% endblock %}
+{% block page_sub %}Business insights at a glance{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+
+<div class="card mb-2">
+    <div class="card-body" style="padding:16px 24px;">
+        <form method="GET" class="flex gap-1 center" style="flex-wrap:wrap;">
+            <label style="font-size:13px;">From</label>
+            <input type="date" name="start" class="form-control" value="{{ start }}" style="max-width:180px;">
+            <label style="font-size:13px;">To</label>
+            <input type="date" name="end" class="form-control" value="{{ end }}" style="max-width:180px;">
+            <button class="btn btn-primary btn-sm"><i class="fa-solid fa-filter"></i> Apply</button>
+        </form>
+    </div>
+</div>
+
+<div class="stat-grid">
+    <div class="stat-card" style="--accent:#b76e79;--accent-dark:#8b4a54;">
+        <div class="stat-icon"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+        <div class="stat-label">Total Revenue</div>
+        <div class="stat-value">₹{{ '%.0f'|format(total_rev) }}</div>
+    </div>
+    <div class="stat-card" style="--accent:#3b82f6;--accent-dark:#1d4ed8;">
+        <div class="stat-icon"><i class="fa-solid fa-users"></i></div>
+        <div class="stat-label">Total Visits</div>
+        <div class="stat-value">{{ total_visits }}</div>
+    </div>
+    <div class="stat-card" style="--accent:#10b981;--accent-dark:#059669;">
+        <div class="stat-icon"><i class="fa-solid fa-scissors"></i></div>
+        <div class="stat-label">Services Done</div>
+        <div class="stat-value">{{ total_services }}</div>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px;">
+    <div class="card">
+        <div class="card-header"><h3><i class="fa-solid fa-chart-pie"></i> Top Services</h3></div>
+        <div class="card-body"><canvas id="svcChart" height="200"></canvas></div>
+    </div>
+    <div class="card">
+        <div class="card-header"><h3><i class="fa-solid fa-user-tie"></i> Employee Performance</h3></div>
+        <div class="card-body"><canvas id="empChart" height="200"></canvas></div>
+    </div>
+</div>
+
+<div class="card mb-2">
+    <div class="card-header"><h3><i class="fa-solid fa-user-tie"></i> Employee-wise Revenue</h3></div>
+    <div class="card-body" style="padding:0;">
+        <table class="data-table">
+            <thead><tr><th>Employee</th><th>Visits</th><th>Revenue</th></tr></thead>
+            <tbody>
+                {% for k, v in emp_stats.items() %}
+                <tr>
+                    <td><strong>{{ k }}</strong></td>
+                    <td>{{ v.count }}</td>
+                    <td>₹{{ '%.0f'|format(v.revenue) }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="3" style="text-align:center;padding:30px;">No data</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><h3><i class="fa-solid fa-calendar-check"></i> Attendance Summary</h3></div>
+    <div class="card-body" style="padding:0;">
+        <table class="data-table">
+            <thead><tr><th>Employee</th><th>Days Recorded</th><th>Present</th><th>Absent</th></tr></thead>
+            <tbody>
+                {% for r in att_stats %}
+                <tr>
+                    <td><strong>{{ r[0] }}</strong> · {{ r[1] }}</td>
+                    <td>{{ r[2] }}</td>
+                    <td><span class="status-badge present">{{ r[3] or 0 }}</span></td>
+                    <td><span class="status-badge absent">{{ r[4] or 0 }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" style="text-align:center;padding:30px;">No records</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+const svcLabels = [{% for r in svc_stats %}'{{ r[0] }}',{% endfor %}];
+const svcAmts = [{% for r in svc_stats %}{{ r[2] or 0 }},{% endfor %}];
+const empLabels = [{% for k,v in emp_stats.items() %}'{{ k }}',{% endfor %}];
+const empAmts = [{% for k,v in emp_stats.items() %}{{ v.revenue }},{% endfor %}];
+
+const chartOpts = {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true, grid: { color: '#f0f0f0' } }, x: { grid: { display: false } } }
+};
+
+if (svcLabels.length) {
+    new Chart(document.getElementById('svcChart'), {
+        type: 'bar',
+        data: {
+            labels: svcLabels,
+            datasets: [{ data: svcAmts, backgroundColor: '#b76e79', borderRadius: 8 }]
+        },
+        options: chartOpts
+    });
+}
+
+if (empLabels.length) {
+    new Chart(document.getElementById('empChart'), {
+        type: 'doughnut',
+        data: {
+            labels: empLabels,
+            datasets: [{ data: empAmts, backgroundColor: ['#b76e79','#d4af37','#3b82f6','#10b981','#f59e0b','#8b5cf6'] }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '60%' }
+    });
+}
+</script>
+{% endblock %}

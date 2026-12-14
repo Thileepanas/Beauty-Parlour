@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Edit' if emp else 'Add' }} Employee{% endblock %}
+{% block page_title %}{{ 'Edit' if emp else 'Add' }} Employee{% endblock %}
+{% block page_sub %}{{ emp.name if emp else 'Create new team member' }}{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:800px;">
+    <div class="card-body">
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Employee Code</label>
+                    <input type="text" name="emp_code" class="form-control"
+                           value="{{ emp.emp_code if emp else next_code }}" {% if emp %}readonly{% endif %}>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Full Name</label>
+                    <input type="text" name="name" class="form-control" required
+                           value="{{ emp.name if emp else '' }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Phone</label>
+                    <input type="text" name="phone" class="form-control"
+                           value="{{ emp.phone if emp and emp.phone else '' }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Specialization</label>
+                    <input type="text" name="specialization" class="form-control" placeholder="Haircut, Facial, Spa..."
+                           value="{{ emp.specialization if emp and emp.specialization else '' }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Commission %</label>
+                    <input type="number" step="0.01" name="commission_pct" class="form-control"
+                           value="{{ emp.commission_pct if emp else 0 }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Base Salary (₹/month)</label>
+                    <input type="number" step="0.01" name="base_salary" class="form-control"
+                           value="{{ emp.base_salary if emp else 0 }}">
+                </div>
+            </div>
+
+            {% if emp %}
+            <div class="form-group">
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                    <input type="checkbox" name="active" {% if emp.active %}checked{% endif %}>
+                    <span>Active (accepting new visits)</span>
+                </label>
+            </div>
+            {% else %}
+            <hr style="margin:24px 0;border:none;border-top:1px solid var(--border);">
+            <h4 style="font-size:14px;margin-bottom:12px;color:var(--text-muted);">Optional: Login Credentials</h4>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Username (optional)</label>
+                    <input type="text" name="username" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password (optional)</label>
+                    <input type="password" name="password" class="form-control">
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="flex gap-1 mt-3">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="fa-solid fa-{% if emp %}save{% else %}plus{% endif %}"></i>
+                    {{ 'Save Changes' if emp else 'Add Employee' }}
+                </button>
+                <a href="{{ url_for('employees.list_employees') }}" class="btn btn-outline btn-lg">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

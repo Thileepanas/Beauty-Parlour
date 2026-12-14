@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Visits{% endblock %}
+{% block page_title %}Visits & Bills{% endblock %}
+{% block page_sub %}Recent customer transactions{% endblock %}
+
+{% block content %}
+<div class="table-wrap">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Visit #</th><th>Chair</th><th>Employee</th><th>Customer</th>
+                <th>In</th><th>Out</th><th>Total</th><th>Status</th><th class="text-right">Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for v in visits %}
+            <tr>
+                <td><strong>#{{ v.id }}</strong></td>
+                <td>{{ ('#' ~ v.chair.chair_no) if v.chair else '—' }}</td>
+                <td>{{ v.employee.name if v.employee else '—' }}</td>
+                <td>{{ v.customer_name or '—' }}</td>
+                <td>{{ v.in_time.strftime('%d %b · %H:%M') }}</td>
+                <td>{{ v.out_time.strftime('%H:%M') if v.out_time else '—' }}</td>
+                <td><strong>₹{{ '%.0f'|format(v.total or 0) }}</strong></td>
+                <td>
+                    <span class="status-badge {% if v.status=='completed' %}present{% elif v.status=='cancelled' %}absent{% else %}half_day{% endif %}">
+                        <span class="dot"></span>{{ v.status }}
+                    </span>
+                </td>
+                <td class="text-right">
+                    <a href="{{ url_for('visits.visit_detail', vid=v.id) }}" class="btn btn-outline btn-sm">
+                        <i class="fa-solid fa-eye"></i>
+                    </a>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="9" style="text-align:center;padding:40px;">No visits yet</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

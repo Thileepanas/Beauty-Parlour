@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Beauty Parlour{% endblock %} · Disha Studio</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+<div class="app">
+
+    {# ═══ SIDEBAR ═══ #}
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <div class="logo"><i class="fa-solid fa-spa"></i> Disha Studio</div>
+            <small>Beauty Parlour</small>
+        </div>
+
+        <div class="nav-section">Main</div>
+        <ul class="sidebar-nav">
+            <li><a href="{{ url_for('dashboard.index') }}"
+                   class="{% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+                <i class="fa-solid fa-gauge-high"></i> Dashboard
+            </a></li>
+            {% if current_user.role in ('admin','manager','receptionist') %}
+            <li><a href="{{ url_for('visits.new_visit') }}"
+                   class="{% if request.endpoint == 'visits.new_visit' %}active{% endif %}">
+                <i class="fa-solid fa-plus-circle"></i> New Visit
+            </a></li>
+            <li><a href="{{ url_for('visits.list_visits') }}"
+                   class="{% if request.endpoint == 'visits.list_visits' %}active{% endif %}">
+                <i class="fa-solid fa-receipt"></i> Visits & Bills
+            </a></li>
+            {% endif %}
+            <li><a href="{{ url_for('chairs.list_chairs') }}"
+                   class="{% if request.endpoint and request.endpoint.startswith('chairs.') %}active{% endif %}">
+                <i class="fa-solid fa-chair"></i> Chairs
+            </a></li>
+        </ul>
+
+        {% if current_user.role in ('admin','manager') %}
+        <div class="nav-section">Management</div>
+        <ul class="sidebar-nav">
+            <li><a href="{{ url_for('employees.list_employees') }}"
+                   class="{% if request.endpoint and request.endpoint.startswith('employees.') %}active{% endif %}">
+                <i class="fa-solid fa-user-tie"></i> Employees
+            </a></li>
+            <li><a href="{{ url_for('services.list_services') }}"
+                   class="{% if request.endpoint and request.endpoint.startswith('services.') %}active{% endif %}">
+                <i class="fa-solid fa-scissors"></i> Service Menu
+            </a></li>
+            <li><a href="{{ url_for('attendance.index') }}"
+                   class="{% if request.endpoint and request.endpoint.startswith('attendance.') %}active{% endif %}">
+                <i class="fa-solid fa-calendar-check"></i> Attendance
+            </a></li>
+            <li><a href="{{ url_for('salary.index') }}"
+                   class="{% if request.endpoint and request.endpoint.startswith('salary.') %}active{% endif %}">
+                <i class="fa-solid fa-money-bill-wave"></i> Salary
+            </a></li>
+            <li><a href="{{ url_for('reports.index') }}"
+                   class="{% if request.endpoint and request.endpoint.startswith('reports.') %}active{% endif %}">
+                <i class="fa-solid fa-chart-line"></i> Reports
+            </a></li>
+        </ul>
+        {% endif %}
+
+        {% if current_user.role == 'employee' %}
+        <div class="nav-section">My Space</div>
+        <ul class="sidebar-nav">
+            <li><a href="{{ url_for('attendance.index') }}"
+                   class="{% if request.endpoint and request.endpoint.startswith('attendance.') %}active{% endif %}">
+                <i class="fa-solid fa-calendar-check"></i> My Attendance
+            </a></li>
+            <li><a href="{{ url_for('salary.index') }}"
+                   class="{% if request.endpoint and request.endpoint.startswith('salary.') %}active{% endif %}">
+                <i class="fa-solid fa-money-bill-wave"></i> My Salary
+            </a></li>
+        </ul>
+        {% endif %}
+
+        {% if current_user.role == 'admin' %}
+        <div class="nav-section">System</div>
+        <ul class="sidebar-nav">
+            <li><a href="{{ url_for('users.list_users') }}"
+                   class="{% if request.endpoint and request.endpoint.startswith('users.') %}active{% endif %}">
+                <i class="fa-solid fa-shield-halved"></i> Users & Roles
+            </a></li>
+        </ul>
+        {% endif %}
+
+        <div class="sidebar-footer">
+            <div class="avatar">{{ current_user.username[0]|upper }}</div>
+            <div class="user-info">
+                <div class="name">{{ current_user.username }}</div>
+                <small>{{ current_user.role }}</small>
+            </div>
+            <a href="{{ url_for('auth.logout') }}" title="Logout" class="btn-icon"
+               style="background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.15);color:#fff;width:34px;height:34px;">
+                <i class="fa-solid fa-right-from-bracket"></i>
+            </a>
+        </div>
+    </aside>
+
+    {# ═══ MAIN ═══ #}
+    <div class="main">
+        <div class="topbar">
+            <div class="page-title">
+                <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+                <p>{% block page_sub %}Welcome back{% endblock %}</p>
+            </div>
+            <div class="topbar-actions">
+                <button class="btn-icon" id="menuToggle" style="display:none;">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                {% block actions %}{% endblock %}
+            </div>
+        </div>
+
+        <div class="content">
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+</div>
+
+{# ═══ FLASH ═══ #}
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash-container" id="flashContainer">
+    {% for cat, msg in messages %}
+    <div class="flash {{ cat }}">
+        <i class="fa-solid fa-{% if cat=='success' %}check-circle{% elif cat=='danger' %}exclamation-circle{% elif cat=='warning' %}triangle-exclamation{% else %}info-circle{% endif %}"></i>
+        <span>{{ msg }}</span>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<script>
+    setTimeout(() => {
+        const f = document.getElementById('flashContainer');
+        if (f) f.style.transition = 'opacity 0.5s', f.style.opacity = '0',
+                setTimeout(()=>f.remove(), 500);
+    }, 4500);
+
+    const toggle = document.getElementById('menuToggle');
+    const sidebar = document.getElementById('sidebar');
+    if (window.innerWidth <= 1024 && toggle) toggle.style.display = 'grid';
+    if (toggle) toggle.addEventListener('click', () => sidebar.classList.toggle('open'));
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

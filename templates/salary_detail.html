@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Salary Slip{% endblock %}
+{% block page_title %}Salary Slip{% endblock %}
+{% block page_sub %}{{ slip.employee.name }} · {{ ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][slip.month-1] }} {{ slip.year }}{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:600px;">
+    <div class="card-body" style="padding:40px;">
+        <div style="text-align:center;padding-bottom:20px;border-bottom:1px solid var(--border);margin-bottom:24px;">
+            <div style="font-family:'Playfair Display',serif;font-size:24px;font-weight:700;color:var(--primary);">Disha Studio</div>
+            <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:2px;">Salary Slip</div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px;font-size:14px;">
+            <div class="flex between"><span class="text-muted">Employee</span><strong>{{ slip.employee.emp_code }} · {{ slip.employee.name }}</strong></div>
+            <div class="flex between"><span class="text-muted">Period</span><strong>{{ ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][slip.month-1] }} {{ slip.year }}</strong></div>
+            <hr style="border:none;border-top:1px dashed var(--border);margin:8px 0;">
+            <div class="flex between"><span>Base Salary</span><strong>₹{{ '%.2f'|format(slip.base_salary) }}</strong></div>
+            <div class="flex between"><span>Commission</span><strong style="color:var(--success);">+ ₹{{ '%.2f'|format(slip.commission) }}</strong></div>
+            <div class="flex between"><span>Absent Deduction</span><strong style="color:var(--danger);">- ₹{{ '%.2f'|format(slip.absent_deduction) }}</strong></div>
+            <div class="flex between"><span>Other Deduction</span><strong style="color:var(--danger);">- ₹{{ '%.2f'|format(slip.other_deduction) }}</strong></div>
+            <hr style="border:none;border-top:1px dashed var(--border);margin:8px 0;">
+            <div class="flex between center" style="padding:14px;background:linear-gradient(135deg,#fdf5f6,#fff);border-radius:12px;">
+                <span style="font-weight:600;">NET SALARY</span>
+                <span style="font-family:'Playfair Display',serif;font-size:28px;font-weight:700;color:var(--primary);">₹{{ '%.2f'|format(slip.net_salary) }}</span>
+            </div>
+        </div>
+
+        {% if slip.paid_status == 'paid' %}
+        <div style="margin-top:24px;padding:14px;background:rgba(16,185,129,0.1);border-radius:12px;text-align:center;color:var(--success);font-size:13px;">
+            <i class="fa-solid fa-check-circle"></i> Paid on {{ slip.paid_at.strftime('%d %b %Y') if slip.paid_at else '—' }}
+        </div>
+        {% elif current_user.role in ('admin','manager') %}
+        <form method="POST" action="{{ url_for('salary.mark_paid', sid=slip.id) }}" style="margin-top:24px;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label class="form-label">Other Deduction (₹)</label>
+                <input type="number" step="0.01" name="other_deduction" class="form-control" value="0">
+            </div>
+            <button class="btn btn-success btn-lg w-100"><i class="fa-solid fa-check"></i> Mark as Paid</button>
+        </form>
+        {% else %}
+        <div style="margin-top:24px;padding:14px;background:rgba(245,158,11,0.1);border-radius:12px;text-align:center;color:var(--warning);font-size:13px;">
+            <i class="fa-solid fa-clock"></i> Pending payment
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

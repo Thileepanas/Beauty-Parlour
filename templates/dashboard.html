@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_sub %}Live overview of your parlour{% endblock %}
+
+{% block actions %}
+<a href="{{ url_for('visits.new_visit') }}" class="btn btn-primary">
+    <i class="fa-solid fa-plus"></i> New Visit
+</a>
+{% endblock %}
+
+{% block content %}
+
+{# ═══ STATS ═══ #}
+<div class="stat-grid">
+    <div class="stat-card" style="--accent:#b76e79;--accent-dark:#8b4a54;">
+        <div class="stat-icon"><i class="fa-solid fa-chair"></i></div>
+        <div class="stat-label">Occupied Chairs</div>
+        <div class="stat-value">{{ stats.occupied }} <small>/ {{ stats.total_chairs }}</small></div>
+    </div>
+    <div class="stat-card" style="--accent:#10b981;--accent-dark:#059669;">
+        <div class="stat-icon"><i class="fa-solid fa-door-open"></i></div>
+        <div class="stat-label">Free Now</div>
+        <div class="stat-value">{{ stats.free }}</div>
+    </div>
+    <div class="stat-card" style="--accent:#3b82f6;--accent-dark:#1d4ed8;">
+        <div class="stat-icon"><i class="fa-solid fa-users"></i></div>
+        <div class="stat-label">Today's Visits</div>
+        <div class="stat-value">{{ stats.today_visits }}</div>
+    </div>
+    <div class="stat-card" style="--accent:#d4af37;--accent-dark:#a8861c;">
+        <div class="stat-icon"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+        <div class="stat-label">Today's Revenue</div>
+        <div class="stat-value">₹{{ '%.0f'|format(stats.today_revenue) }}</div>
+    </div>
+</div>
+
+{# ═══ EMPLOYEE CHECK-IN CARD ═══ #}
+{% if current_user.role == 'employee' and current_user.employee_id %}
+<div class="card mb-2" style="background:linear-gradient(135deg,#fff,#fdf5f6);">
+    <div class="card-body flex between center" style="flex-wrap:wrap;gap:16px;">
+        <div>
+            <h3 style="margin:0 0 4px;font-size:16px;"><i class="fa-solid fa-clock text-primary"></i> Today's Attendance</h3>
+            <p class="text-muted" style="font-size:12px;margin:0;">
+                {% if my_att and my_att.check_in %}
+                    Checked in at {{ my_att.check_in.strftime('%H:%M') }}
+                    {% if my_att.check_out %} · Out at {{ my_att.check_out.strftime('%H:%M') }}{% endif %}
+                {% else %}
+                    Not checked in yet
+                {% endif %}
+            </p>
+        </div>
+        <div class="flex gap-1">
+            {% if not my_att or not my_att.check_in %}
+            <form method="POST" action="{{ url_for('attendance.checkin') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-success"><i class="fa-solid fa-right-to-bracket"></i> Check In</button>
+            </form>
+            {% elif my_att.check_in and not my_att.check_out %}
+            <form method="POST" action="{{ url_for('attendance.checkout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-danger"><i class="fa-solid fa-right-from-bracket"></i> Check Out</button>
+            </form>
+            {% else %}
+            <span class="status-badge {{ my_att.status }}"><span class="dot"></span>Done for the day</span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{# ═══ LIVE CHAIR GRID ═══ #}
+<div class="card">
+    <div class="card-header">
+        <h3><i class="fa-solid fa-chair"></i> Live Chair Status</h3>
+        <span class="text-muted" style="font-size:12px;">
+            <i class="fa-solid fa-circle" style="color:var(--success);font-size:8px;"></i> auto-refreshing
+        </span>
+    </div>
+    <div class="card-body">
+        <div class="chair-grid" id="chairGrid">
+            {% for c in chairs %}
+            <div class="chair-card {{ c.status }}" data-chair-id="{{ c.id }}">
+                <div class="chair-header">
+                    <div>
+                        <div class="chair-number">#{{ c.chair_no }}</div>
+                        <div class="chair-label">{{ c.label }}</div>
+                    </div>
+                    <span class="status-badge {{ c.status }}">
+                        <span class="dot"></span>{{ c.status }}
+                    </span>
+                </div>
+                <div class="chair-info" id="info-{{ c.id }}">
+                    <div class="text-muted" style="font-size:12px;">Checking status...</div>
+                </div>
+                <div class="chair-actions" id="actions-{{ c.id }}"></div>
+            </div>
+            {% else %}
+            <div class="empty-state" style="grid-column:1/-1;">
+                <i class="fa-solid fa-chair"></i>
+                <p>No chairs configured yet</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

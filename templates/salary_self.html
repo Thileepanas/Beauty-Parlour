@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}My Salary{% endblock %}
+{% block page_title %}My Salary Slips{% endblock %}
+
+{% block content %}
+<div class="table-wrap">
+    <table class="data-table">
+        <thead>
+            <tr><th>Period</th><th>Base</th><th>Commission</th><th>Deductions</th><th>Net</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+            {% for s in slips %}
+            <tr>
+                <td><strong>{{ ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][s.month-1] }} {{ s.year }}</strong></td>
+                <td>₹{{ '%.0f'|format(s.base_salary) }}</td>
+                <td style="color:var(--success);">+ ₹{{ '%.0f'|format(s.commission) }}</td>
+                <td style="color:var(--danger);">- ₹{{ '%.0f'|format(s.absent_deduction + s.other_deduction) }}</td>
+                <td><strong style="color:var(--primary);">₹{{ '%.0f'|format(s.net_salary) }}</strong></td>
+                <td><span class="status-badge {{ 'paid' if s.paid_status=='paid' else 'pending' }}"><span class="dot"></span>{{ s.paid_status }}</span></td>
+                <td class="text-right"><a href="{{ url_for('salary.detail', sid=s.id) }}" class="btn btn-outline btn-sm"><i class="fa-solid fa-eye"></i></a></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" style="text-align:center;padding:40px;">No slips yet</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
